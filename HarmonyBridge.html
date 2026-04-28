@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HORMONYBRIDGE | Harmonic Jam Network</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;600;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #00f2ff;
+            --secondary: #ff007a;
+            --dark: #010103;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--dark);
+            color: white;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        /* --- 2X DENSE & FAST BACKGROUND --- */
+        #bg-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .float-item {
+            position: absolute;
+            font-weight: 900;
+            color: #1a1a1a;
+            opacity: 0.7;
+            animation: drift linear infinite;
+        }
+
+        @keyframes drift {
+            from {
+                transform: translateY(110vh) rotate(0deg);
+            }
+
+            to {
+                transform: translateY(-20vh) rotate(360deg);
+            }
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.02);
+            backdrop-filter: blur(30px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .glass:hover {
+            border-color: var(--primary);
+            transform: translateY(-8px);
+            box-shadow: 0 15px 30px rgba(0, 242, 255, 0.15);
+        }
+
+        .glass-no-hover {
+            background: rgba(255, 255, 255, 0.02);
+            backdrop-filter: blur(30px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .page {
+            display: none;
+            animation: pageIn 0.6s ease-out forwards;
+        }
+
+        .active {
+            display: block;
+        }
+
+        @keyframes pageIn {
+            from {
+                opacity: 0;
+                filter: blur(15px);
+                transform: scale(0.95);
+            }
+
+            to {
+                opacity: 1;
+                filter: blur(0);
+                transform: scale(1);
+            }
+        }
+
+        /* Sync Loader */
+        .bar {
+            width: 6px;
+            height: 20px;
+            background: var(--primary);
+            border-radius: 10px;
+            animation: wave 0.6s infinite alternate;
+        }
+
+        @keyframes wave {
+            from {
+                height: 20px;
+                background: var(--primary);
+            }
+
+            to {
+                height: 60px;
+                background: var(--secondary);
+            }
+        }
+
+        /* CUSTOM NOTIFICATION SYSTEM */
+        #notification-container {
+            position: fixed;
+            top: 2rem;
+            right: 2rem;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .toast {
+            padding: 1rem 2rem;
+            border-radius: 1rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            font-size: 12px;
+            letter-spacing: 2px;
+            animation: toastIn 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55) forwards;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        @keyframes toastIn {
+            from {
+                opacity: 0;
+                transform: translateX(100px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .toast-error {
+            background: rgba(255, 0, 122, 0.2);
+            border: 1px solid var(--secondary);
+            color: var(--secondary);
+            backdrop-filter: blur(10px);
+        }
+
+        .toast-success {
+            background: rgba(0, 242, 255, 0.2);
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            backdrop-filter: blur(10px);
+        }
+
+        /* Custom Scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0, 242, 255, 0.3);
+            border-radius: 10px;
+        }
+
+        .chat-scroll::-webkit-scrollbar-thumb {
+            background: rgba(255, 0, 122, 0.3);
+        }
+
+        /* Chat Animations */
+        .message-anim {
+            animation: msgIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes msgIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px) scale(0.95);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="bg-layer"></div>
+    <div id="notification-container"></div>
+
+    <div id="auth-screen"
+        class="fixed inset-0 z-[100] bg-black/95 flex items-center justify-center p-6 overflow-y-auto">
+        <div class="glass max-w-md w-full p-10 rounded-[4rem] text-center border-white/10 my-auto">
+            <h2 class="text-5xl font-black italic uppercase tracking-tighter mb-2">Bridge<span
+                    class="text-cyan-400">Link</span></h2>
+            <p class="text-gray-500 text-[10px] tracking-[0.4em] font-bold mb-8 uppercase">Secure Studio Protocol</p>
+
+            <div class="flex justify-center gap-6 mb-8 text-[11px] font-black uppercase tracking-widest">
+                <button id="tab-login" onclick="switchAuth('login')"
+                    class="text-cyan-400 border-b-2 border-cyan-400 pb-1 transition-all">Sign In</button>
+                <button id="tab-register" onclick="switchAuth('register')"
+                    class="text-gray-500 border-b-2 border-transparent pb-1 hover:text-cyan-400 transition-all">Register</button>
+            </div>
+
+            <div id="form-login" class="space-y-4">
+                <input type="email" id="loginEmail" placeholder="GMAIL ADDRESS"
+                    class="w-full bg-white/5 border border-white/10 p-4 rounded-2xl outline-none focus:border-cyan-400 font-bold uppercase text-xs tracking-widest text-white transition-colors">
+                <input type="password" id="loginPass" placeholder="PASSWORD"
+                    class="w-full bg-white/5 border border-white/10 p-4 rounded-2xl outline-none focus:border-cyan-400 font-bold uppercase text-xs tracking-widest text-white transition-colors">
+                <button onclick="login()"
+                    class="w-full bg-cyan-500 text-black font-black py-4 mt-4 rounded-2xl uppercase text-xs tracking-[0.2em] hover:bg-white transition-all shadow-xl">Initialize</button>
+            </div>
+
+            <div id="form-register" class="space-y-4 hidden">
+                <label
+                    class="block w-20 h-20 mx-auto rounded-full bg-white/5 border-2 border-dashed border-white/20 flex items-center justify-center cursor-pointer hover:border-cyan-400 transition-colors overflow-hidden group relative mb-2">
+                    <input type="file" id="regPic" accept="image/*" class="hidden" onchange="previewPic(this)">
+                    <img id="picPreview" src="" class="hidden w-full h-full object-cover z-10">
+                    <span id="picPlaceholder"
+                        class="text-2xl group-hover:scale-110 transition-transform absolute">📷</span>
+                </label>
+                <p class="text-[9px] text-gray-500 font-bold uppercase tracking-widest mt-[-10px] mb-4">Avatar
+                    (Optional)</p>
+
+                <input type="text" id="regName" placeholder="FULL NAME"
+                    class="w-full bg-white/5 border border-white/10 p-4 rounded-2xl outline-none focus:border-cyan-400 font-bold uppercase text-xs tracking-widest text-white transition-colors">
+                <input type="email" id="regEmail" placeholder="GMAIL ADDRESS"
+                    class="w-full bg-white/5 border border-white/10 p-4 rounded-2xl outline-none focus:border-cyan-400 font-bold uppercase text-xs tracking-widest text-white transition-colors">
+
+                <input type="password" id="regPass" placeholder="PASSWORD"
+                    class="w-full bg-white/5 border border-white/10 p-4 rounded-2xl outline-none focus:border-cyan-400 font-bold uppercase text-xs tracking-widest text-white transition-colors">
+                <input type="password" id="regPassConfirm" placeholder="CONFIRM PASSWORD"
+                    class="w-full bg-white/5 border border-white/10 p-4 rounded-2xl outline-none focus:border-cyan-400 font-bold uppercase text-xs tracking-widest text-white transition-colors">
+                <button onclick="register()"
+                    class="w-full bg-cyan-500 text-black font-black py-4 mt-4 rounded-2xl uppercase text-xs tracking-[0.2em] hover:bg-white transition-all shadow-xl">Join
+                    Network</button>
+            </div>
+        </div>
+    </div>
+
+    <nav id="main-nav" class="hidden fixed top-0 w-full p-10 flex justify-between items-center z-50">
+        <div class="text-3xl font-black italic uppercase tracking-tighter">HORMONY<span
+                class="text-cyan-400">BRIDGE</span></div>
+        <div class="hidden md:flex gap-12 text-[11px] font-black uppercase tracking-[0.4em] text-gray-500">
+            <button onclick="showPage('studio')" class="hover:text-cyan-400 transition-colors">Studio</button>
+            <button onclick="showPage('diagnosis')" class="hover:text-pink-400 transition-colors">Diagnosis</button>
+            <button onclick="showPage('jam')" class="hover:text-purple-400 transition-colors">Jamming</button>
+        </div>
+        <div onclick="toggleProfile(true)"
+            class="glass px-6 py-2 rounded-full cursor-pointer flex items-center gap-4 border-cyan-400/30">
+            <div class="w-2 h-2 rounded-full bg-green-500 animate-ping"></div>
+            <span id="nav-user" class="text-[10px] font-black uppercase tracking-widest">Artist</span>
+        </div>
+    </nav>
+
+    <main class="pt-32 pb-10 px-6 min-h-screen flex items-center justify-center relative z-10">
+
+        <section id="page-studio" class="page active text-center w-full max-w-6xl">
+            <h1
+                class="text-[7rem] md:text-[9rem] font-black uppercase italic leading-[0.8] mb-16 tracking-tighter text-white">
+                Instrument <br><span
+                    class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500">Center.</span>
+            </h1>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="glass p-14 rounded-[4rem] group cursor-pointer" onclick="showPage('diagnosis')">
+                    <span class="text-7xl block mb-6 group-hover:rotate-12 transition-transform">🎸</span>
+                    <h3 class="text-2xl font-black uppercase italic tracking-widest text-white">Guitar</h3>
+                </div>
+                <div class="glass p-14 rounded-[4rem] group cursor-pointer" onclick="notify('Module Locked', 'error')">
+                    <span class="text-7xl block mb-6 group-hover:rotate-12 transition-transform">🎹</span>
+                    <h3 class="text-2xl font-black uppercase italic tracking-widest text-pink-500">Piano</h3>
+                </div>
+                <div class="glass p-14 rounded-[4rem] group cursor-pointer" onclick="notify('Module Locked', 'error')">
+                    <span class="text-7xl block mb-6 group-hover:rotate-12 transition-transform">🥁</span>
+                    <h3 class="text-2xl font-black uppercase italic tracking-widest text-purple-500">Drums</h3>
+                </div>
+            </div>
+
+            <div class="mt-16">
+                <button onclick="showPage('jam')"
+                    class="px-12 py-5 bg-transparent border-2 border-cyan-400 text-cyan-400 rounded-full font-black uppercase tracking-[0.3em] hover:bg-cyan-400 hover:text-black transition-all shadow-[0_0_20px_rgba(0,242,255,0.1)] hover:shadow-[0_0_40px_rgba(0,242,255,0.4)] text-sm">
+                    HORMONY HUB
+                </button>
+            </div>
+        </section>
+
+        <section id="page-diagnosis" class="page text-center w-full max-w-2xl">
+            <h2 class="text-7xl font-black uppercase italic mb-8 tracking-tighter text-white italic">Audio <span
+                    class="text-cyan-400">DNA</span></h2>
+            <div class="glass p-12 rounded-[4rem]">
+                <div onclick="document.getElementById('audioIn').click()"
+                    class="border-2 border-dashed border-white/10 rounded-[3rem] py-20 mb-10 cursor-pointer hover:bg-cyan-400/5 transition-all group">
+                    <input type="file" id="audioIn" class="hidden" accept="audio/*" onchange="handleFile(this)">
+                    <p id="file-status"
+                        class="text-2xl font-black uppercase italic text-gray-700 group-hover:text-cyan-400">Sync Audio
+                        Clip</p>
+                </div>
+                <button id="scan-btn" onclick="startScan()"
+                    class="w-full bg-white/5 text-gray-500 font-black py-6 rounded-2xl uppercase tracking-[0.3em] transition-all"
+                    disabled>Awaiting Neural Data</button>
+            </div>
+        </section>
+
+        <section id="page-jam" class="page w-full max-w-7xl mx-auto">
+            <div class="flex flex-col lg:flex-row gap-10 h-[75vh]">
+
+                <div class="lg:w-1/2 flex flex-col justify-center text-center lg:text-left">
+                    <h2 class="text-6xl md:text-7xl font-black uppercase italic mb-8 tracking-tighter text-white">
+                        Harmonic <br><span class="text-green-400">Jamming</span></h2>
+                    <p class="text-gray-500 text-xs tracking-[0.4em] font-bold mb-10 uppercase">Nodes Connected</p>
+
+                    <div class="flex flex-col gap-6">
+                        <div
+                            class="glass-no-hover p-8 rounded-[3rem] flex items-center justify-between border-l-[8px] border-cyan-400">
+                            <div class="flex items-center gap-6 text-left">
+                                <div class="w-14 h-14 bg-white rounded-full flex items-center justify-center text-3xl">
+                                    🥁</div>
+                                <div>
+                                    <h4 class="text-xl font-black uppercase italic">Mridul Krishna</h4>
+                                    <p class="text-[9px] text-cyan-400 font-black tracking-widest mt-1">DRUMMER •
+                                        ADVANCED</p>
+                                </div>
+                            </div>
+                            <div class="w-3 h-3 bg-green-400 rounded-full animate-pulse shadow-[0_0_10px_#4ade80]">
+                            </div>
+                        </div>
+                        <div
+                            class="glass-no-hover p-8 rounded-[3rem] flex items-center justify-between border-l-[8px] border-pink-500">
+                            <div class="flex items-center gap-6 text-left">
+                                <div class="w-14 h-14 bg-white rounded-full flex items-center justify-center text-3xl">
+                                    🎹</div>
+                                <div>
+                                    <h4 class="text-xl font-black uppercase italic">Eshtha</h4>
+                                    <p class="text-[9px] text-pink-500 font-black tracking-widest mt-1">PIANIST •
+                                        ADVANCED</p>
+                                </div>
+                            </div>
+                            <div class="w-3 h-3 bg-green-400 rounded-full animate-pulse shadow-[0_0_10px_#4ade80]">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div
+                    class="lg:w-1/2 flex flex-col glass-no-hover rounded-[3rem] border-cyan-400/30 overflow-hidden shadow-2xl relative h-full">
+
+                    <div
+                        class="p-6 border-b border-white/10 bg-white/5 flex items-center justify-between backdrop-blur-md z-10">
+                        <h3 class="text-lg font-black uppercase tracking-widest text-cyan-400 italic">Live Studio Chat
+                        </h3>
+                        <span
+                            class="text-[9px] font-black uppercase text-green-400 bg-green-400/10 px-3 py-1 rounded-full tracking-widest">Online</span>
+                    </div>
+
+                    <div id="chat-box"
+                        class="flex-1 overflow-y-auto p-6 space-y-6 flex flex-col chat-scroll scroll-smooth">
+                        <div class="self-center bg-white/5 border border-white/10 px-4 py-2 rounded-full mb-4">
+                            <p class="text-[9px] font-bold uppercase tracking-widest text-gray-500">Audio Sync
+                                Successful. Bridge Opened.</p>
+                        </div>
+
+                        <div
+                            class="self-start glass-no-hover px-6 py-4 rounded-3xl rounded-tl-sm border-l-2 border-pink-500 max-w-[85%] text-left message-anim">
+                            <p class="text-[9px] font-black uppercase text-pink-500 mb-2 tracking-widest">Eshtha</p>
+                            <p class="text-sm font-medium text-white">Hey! The DNA sync looks good. You ready to drop
+                                that guitar riff? 🎸</p>
+                        </div>
+                    </div>
+
+                    <div class="p-5 border-t border-white/10 bg-black/40">
+                        <form id="chat-form" class="flex gap-3 relative" onsubmit="handleChatSubmit(event)">
+                            <input type="text" id="chat-input" placeholder="BROADCAST MESSAGE..."
+                                class="flex-1 bg-white/5 border border-white/10 p-5 rounded-2xl outline-none focus:border-cyan-400 text-xs font-bold uppercase tracking-widest text-white transition-colors"
+                                autocomplete="off">
+                            <button type="submit"
+                                class="bg-cyan-500 text-black px-8 rounded-2xl font-black uppercase text-xs tracking-[0.2em] hover:bg-white transition-all shadow-lg hover:shadow-[0_0_20px_rgba(0,242,255,0.4)]">
+                                SEND
+                            </button>
+                        </form>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <div id="profile-modal" class="fixed inset-0 z-[150] bg-black/98 hidden items-center justify-center p-6">
+        <div class="glass p-16 rounded-[4rem] w-full max-w-sm text-center relative border-cyan-400/30">
+            <button onclick="toggleProfile(false)"
+                class="absolute top-10 right-10 text-gray-500 hover:text-white text-2xl font-black">✕</button>
+
+            <div id="prof-char"
+                class="w-24 h-24 bg-gradient-to-tr from-cyan-400 to-blue-600 rounded-full mx-auto mb-6 flex items-center justify-center text-5xl font-black text-black shadow-2xl overflow-hidden">
+                ?</div>
+            <h3 id="prof-name" class="text-3xl font-black uppercase italic text-white mb-1">Artist</h3>
+            <p id="prof-email" class="text-cyan-400 text-[10px] font-bold tracking-[0.2em] mb-10 uppercase italic"></p>
+
+            <button onclick="logout()"
+                class="w-full py-4 bg-red-500/10 text-red-500 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-red-500 hover:text-white transition-all">Terminate
+                Link</button>
+            <button onclick="toggleProfile(false)"
+                class="block mx-auto mt-6 text-[10px] text-gray-500 font-bold uppercase underline">Close Portal</button>
+        </div>
+    </div>
+
+    <div id="loader" class="fixed inset-0 z-[200] bg-black hidden flex-col items-center justify-center">
+        <div class="flex gap-4 mb-10">
+            <div class="bar" style="animation-delay: 0.1s"></div>
+            <div class="bar" style="animation-delay: 0.2s"></div>
+            <div class="bar" style="animation-delay: 0.3s"></div>
+        </div>
+        <h2 class="text-2xl font-black italic tracking-[0.5em] text-cyan-400 animate-pulse uppercase">Syncing Neural
+            Nodes</h2>
+    </div>
+
+    <script>
+        let isDiagnosed = false;
+        let uploadedAvatarUrl = null;
+        let registeredUsers = [];
+
+        // NOTIFICATION LOGIC
+        function notify(msg, type = 'success') {
+            const container = document.getElementById('notification-container');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.innerText = `>> ${msg}`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(50px)';
+                setTimeout(() => toast.remove(), 500);
+            }, 4000);
+        }
+
+        // BACKGROUND INIT
+        const bg = document.getElementById('bg-layer');
+        const items = ['SA', 'RE', 'GA', 'MA', 'PA', 'DHA', 'NI', '🥁', '🎸', '🎹', '♫', 'Am'];
+        for (let i = 0; i < 80; i++) {
+            const el = document.createElement('div');
+            el.className = 'float-item';
+            el.innerText = items[Math.floor(Math.random() * items.length)];
+            el.style.left = Math.random() * 100 + 'vw';
+            el.style.top = Math.random() * 100 + 'vh';
+            el.style.fontSize = (Math.random() * 25 + 12) + 'px';
+            el.style.animationDuration = (Math.random() * 6 + 6) + 's';
+            bg.appendChild(el);
+        }
+
+        // AUTH TAB SWITCHING
+        function switchAuth(mode) {
+            const loginForm = document.getElementById('form-login');
+            const regForm = document.getElementById('form-register');
+            const tabLogin = document.getElementById('tab-login');
+            const tabReg = document.getElementById('tab-register');
+
+            if (mode === 'login') {
+                loginForm.classList.remove('hidden');
+                regForm.classList.add('hidden');
+                tabLogin.className = "text-cyan-400 border-b-2 border-cyan-400 pb-1 transition-all";
+                tabReg.className = "text-gray-500 border-b-2 border-transparent pb-1 hover:text-cyan-400 transition-all";
+            } else {
+                regForm.classList.remove('hidden');
+                loginForm.classList.add('hidden');
+                tabReg.className = "text-cyan-400 border-b-2 border-cyan-400 pb-1 transition-all";
+                tabLogin.className = "text-gray-500 border-b-2 border-transparent pb-1 hover:text-cyan-400 transition-all";
+            }
+        }
+
+        // PICTURE PREVIEW
+        function previewPic(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    const preview = document.getElementById('picPreview');
+                    preview.src = e.target.result;
+                    preview.classList.remove('hidden');
+                    uploadedAvatarUrl = e.target.result;
+                }
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function login() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const pass = document.getElementById('loginPass').value;
+
+            const emailRegex = /^[^\s@]+@gmail\.com$/i;
+
+            if (!emailRegex.test(email)) {
+                return notify('Requires a valid @gmail.com address', 'error');
+            }
+            if (!pass) {
+                return notify('Password is required', 'error');
+            }
+
+            const foundUser = registeredUsers.find(u => u.email.toLowerCase() === email.toLowerCase());
+
+            if (!foundUser) {
+                return notify('Access Denied. Please Register First.', 'error');
+            }
+
+            if (foundUser.password !== pass) {
+                return notify('Invalid Password', 'error');
+            }
+
+            uploadedAvatarUrl = foundUser.avatar;
+            authorizeUser(foundUser.name, foundUser.email);
+        }
+
+        function register() {
+            const name = document.getElementById('regName').value.trim();
+            const email = document.getElementById('regEmail').value.trim();
+            const pass = document.getElementById('regPass').value;
+            const passConf = document.getElementById('regPassConfirm').value;
+
+            const emailRegex = /^[^\s@]+@gmail\.com$/i;
+
+            if (!name) return notify('Full Name required', 'error');
+            if (!emailRegex.test(email)) return notify('Requires a valid @gmail.com address', 'error');
+            if (!pass) return notify('Password required', 'error');
+            if (pass !== passConf) return notify('Passwords do not match', 'error');
+
+            const emailExists = registeredUsers.some(u => u.email.toLowerCase() === email.toLowerCase());
+            if (emailExists) {
+                return notify('Email already in use. Try signing in.', 'error');
+            }
+
+            registeredUsers.push({
+                name: name,
+                email: email,
+                password: pass,
+                avatar: uploadedAvatarUrl
+            });
+
+            authorizeUser(name, email);
+        }
+
+        function authorizeUser(name, email) {
+            document.getElementById('nav-user').innerText = name.split(' ')[0];
+            document.getElementById('prof-name').innerText = name;
+            document.getElementById('prof-email').innerText = email;
+
+            const profChar = document.getElementById('prof-char');
+            if (uploadedAvatarUrl) {
+                profChar.innerHTML = `<img src="${uploadedAvatarUrl}" class="w-full h-full object-cover">`;
+                profChar.classList.remove('bg-gradient-to-tr');
+            } else {
+                profChar.innerHTML = name.charAt(0).toUpperCase();
+                profChar.classList.add('bg-gradient-to-tr');
+            }
+
+            document.getElementById('loginPass').value = '';
+            document.getElementById('regPass').value = '';
+            document.getElementById('regPassConfirm').value = '';
+
+            document.getElementById('auth-screen').style.display = 'none';
+            document.getElementById('main-nav').classList.remove('hidden');
+            notify(`Link Established: ${name}`);
+            showPage('studio');
+        }
+
+        function logout() {
+            toggleProfile(false);
+            document.getElementById('auth-screen').style.display = 'flex';
+            document.getElementById('main-nav').classList.add('hidden');
+            uploadedAvatarUrl = null;
+            switchAuth('login');
+            notify('Link Terminated', 'error');
+        }
+
+        function showPage(id) {
+            if (id === 'jam' && !isDiagnosed) {
+                notify('Access Locked: Run DNA Diagnosis First', 'error');
+                showPage('diagnosis');
+                return;
+            }
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById('page-' + id).classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            // Auto scroll chat to bottom when opening jam page
+            if (id === 'jam') {
+                const chatBox = document.getElementById('chat-box');
+                chatBox.scrollTop = chatBox.scrollHeight;
+            }
+        }
+
+        function toggleProfile(show) {
+            document.getElementById('profile-modal').style.display = show ? 'flex' : 'none';
+        }
+
+        function handleFile(input) {
+            if (input.files[0]) {
+                const status = document.getElementById('file-status');
+                const btn = document.getElementById('scan-btn');
+                status.innerText = "TRACK READY: " + input.files[0].name.slice(0, 15).toUpperCase();
+                status.style.color = "#00f2ff";
+                btn.disabled = false;
+                btn.classList.replace('bg-white/5', 'bg-cyan-500');
+                btn.classList.replace('text-gray-500', 'text-black');
+                notify('Audio Clip Synced');
+            }
+        }
+
+        function startScan() {
+            document.getElementById('loader').style.display = 'flex';
+            setTimeout(() => {
+                isDiagnosed = true;
+                document.getElementById('loader').style.display = 'none';
+                notify('DNA Sync Complete: Jamming Unlocked');
+                showPage('jam');
+            }, 3000);
+        }
+
+        // --- NEW CHAT LOGIC ---
+        function handleChatSubmit(event) {
+            event.preventDefault(); // Prevents page reload
+            const inputField = document.getElementById('chat-input');
+            const message = inputField.value.trim();
+
+            if (!message) return; // Don't send empty strings
+
+            // 1. Add User's Message
+            addMessageToChat('me', message);
+            inputField.value = ''; // Clear input
+
+            // 2. Simulate a response from someone else after a short delay
+            setTimeout(() => {
+                const botNames = ['Mridul', 'Eshtha'];
+                const botResponses = [
+                    "Bro that sounds insane 🔥",
+                    "Let's speed up the tempo a bit.",
+                    "Wait, let me sync my drums to that.",
+                    "Yessir! Major vibes.",
+                    "I'm dropping a chord progression now, listen to this.",
+                    "What key are we playing in?"
+                ];
+
+                const randomName = botNames[Math.floor(Math.random() * botNames.length)];
+                const randomMsg = botResponses[Math.floor(Math.random() * botResponses.length)];
+
+                addMessageToChat(randomName, randomMsg);
+            }, 1500 + Math.random() * 2000); // Random delay between 1.5s and 3.5s
+        }
+
+        function addMessageToChat(sender, text) {
+            const chatBox = document.getElementById('chat-box');
+            const isMe = sender === 'me';
+
+            // Get Current User's Name
+            let myName = document.getElementById('nav-user').innerText || 'Artist';
+
+            // Determine styling based on who sent it
+            const alignment = isMe ? 'self-end' : 'self-start';
+            const borderSide = isMe ? 'border-r-2 rounded-tr-sm' : 'border-l-2 rounded-tl-sm';
+
+            let colorTheme = '';
+            if (isMe) {
+                colorTheme = 'border-cyan-400 text-cyan-400';
+            } else if (sender === 'Eshtha') {
+                colorTheme = 'border-pink-500 text-pink-500';
+            } else {
+                colorTheme = 'border-purple-500 text-purple-500';
+            }
+
+            const senderName = isMe ? myName : sender;
+
+            // HTML Template for the message bubble
+            const messageHTML = `
+                <div class="${alignment} glass-no-hover px-6 py-4 rounded-3xl ${borderSide} ${colorTheme.split(' ')[0]} max-w-[85%] text-left message-anim shadow-[0_5px_15px_rgba(0,0,0,0.3)]">
+                    <p class="text-[9px] font-black uppercase ${colorTheme.split(' ')[1]} mb-2 tracking-widest">${senderName}</p>
+                    <p class="text-sm font-medium text-white break-words">${text}</p>
+                </div>
+            `;
+            // Add to DOM and scroll smoothly
+            chatBox.insertAdjacentHTML('beforeend', messageHTML);
+            chatBox.scrollTo({
+                top: chatBox.scrollHeight,
+                behavior: 'smooth'
+            });
+        }
+    </script>
+</body>
+</html>
